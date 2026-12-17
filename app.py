@@ -177,13 +177,13 @@ with tab_plagiarism:
                         data = resp.json()["feedback"]
                         st.success("✅ Text Plagiarism Check Complete")
                         
-                        # Plagiarism Score
-                        st.subheader("Plagiarism Score")
+                        # Unverified Originality-Risk Score
+                        st.subheader("Unverified Originality-Risk Score")
                         score = data.get("plagiarism_score", 0)
                         confidence = data.get("confidence", "Unknown")
                         
                         cols = st.columns(3)
-                        cols[0].metric("Plagiarism Score", f"{score}/100")
+                        cols[0].metric("Unverified Originality-Risk Score", f"{score}/100")
                         cols[1].metric("Confidence", confidence)
                         cols[2].metric("Risk Level", 
                                      "High" if score > 70 else "Medium" if score > 40 else "Low")
@@ -202,7 +202,7 @@ with tab_plagiarism:
                                         for phrase in source['matched_phrases']:
                                             st.write(f"• {phrase}")
                         else:
-                            st.info("No potential sources identified")
+                            st.info("No sources were searched or verified")
                             
                         # Matched Phrases
                         if data.get("matched_phrases"):
@@ -227,7 +227,7 @@ with tab_plagiarism:
 with tab_code_plagiarism:
     st.header("Check for Code Plagiarism")
     
-    st.info("Detect if code was potentially copied from online sources or other submissions")
+    st.info("Heuristic AI screening only; does not compare against online sources or other submissions.")
     
     code_plagiarism_text = st.text_area("Paste code here to check for plagiarism:", height=300, key="code_plagiarism_text")
     code_plagiarism_file = st.file_uploader("Or upload a code file", type=None, key="code_plagiarism_file")
@@ -262,13 +262,13 @@ with tab_code_plagiarism:
                         data = resp.json()["feedback"]
                         st.success("✅ Code Plagiarism Check Complete")
                         
-                        # Plagiarism Score
-                        st.subheader("Plagiarism Score")
+                        # Unverified Originality-Risk Score
+                        st.subheader("Unverified Originality-Risk Score")
                         score = data.get("plagiarism_score", 0)
                         confidence = data.get("confidence", "Unknown")
                         
                         cols = st.columns(3)
-                        cols[0].metric("Plagiarism Score", f"{score}/100")
+                        cols[0].metric("Unverified Originality-Risk Score", f"{score}/100")
                         cols[1].metric("Confidence", confidence)
                         cols[2].metric("Risk Level", 
                                      "High" if score > 70 else "Medium" if score > 40 else "Low")
@@ -287,7 +287,7 @@ with tab_code_plagiarism:
                                         for pattern in source['matched_patterns']:
                                             st.write(f"• {pattern}")
                         else:
-                            st.info("No potential sources identified")
+                            st.info("No sources were searched or verified")
                         
                         # Similarity Indicators
                         st.subheader("⚠️ Similarity Indicators")
