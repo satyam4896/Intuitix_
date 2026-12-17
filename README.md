@@ -2,6 +2,10 @@
 
 INTUITIX is an intelligent AI-powered platform designed to provide comprehensive analysis of written content and code. Leveraging advanced language models and sophisticated algorithms, INTUITIX offers detailed feedback, plagiarism detection, and quality assessment for academic, professional, and personal projects.
 
+## Limitations and responsible use
+
+This hackathon prototype uses LLM feedback. Originality screening does not search a reference corpus, establish plagiarism, or verify sources; the score is a subjective AI heuristic. No fabricated source matches or fallback scores are returned. Inputs are limited to 12,000 characters, are sent to the configured Groq API, and review results are stored in the database. Do not submit sensitive or confidential material. The history endpoint is intended for a trusted local environment; authentication and authorization are required before public multi-user deployment. Set `GROQ_MODEL` if your provider account requires a different compatible model. Provider JSON mode is used for structured output; invalid outputs fail rather than receiving invented scores.
+
 ## 🚀 Features
 ### ✍️ Write-up Analysis 
 1. Grammar Scoring: Detailed evaluation of grammatical accuracy and syntax
@@ -20,8 +24,8 @@ INTUITIX is an intelligent AI-powered platform designed to provide comprehensive
 ### 🔍 Plagiarism Detection
 1. Text Plagiarism: AI-powered analysis of written content originality
 2. Code Plagiarism: Detection of copied code patterns and common implementations
-3. Similarity Scoring: Dynamic plagiarism scores (0-100) with confidence levels
-4. Source Identification: Potential source matching and pattern recognition
+3. Similarity Scoring: Unverified AI screening scores (0-100), not measured similarity
+4. Source Verification: Not implemented; independent source comparison is required
 5.Risk Assessment: Comprehensive risk analysis with detailed indicators
 
 ### 📊 Smart Analytics
@@ -57,8 +61,8 @@ Clone or Download the Project
 
 ```
 # If using git
-git clone https://github.com/your-username/intuitix.git
-cd intuitix
+git clone https://github.com/satyam4896/Intuitix_.git
+cd Intuitix_
 
 # Or simply create a folder and add the project files
 ```
@@ -226,3 +230,7 @@ python -c "from database import create_db_and_tables; create_db_and_tables()"
 INTUITIX - Intelligent Analysis Made Simple 🚀
 
 *Built for Udbhav'25 Hackathon - AI-Driven Peer Review Platform*
+
+## Validation tests
+
+Run `python -m unittest discover -s tests` to check response validation without making API requests.
