@@ -8,6 +8,25 @@ import json
 from pydantic import BaseModel
 from typing import Optional, Literal
 
+MAX_INPUT_CHARS = 12000
+MAX_UPLOAD_BYTES = 48000
+
+def validate_content(value):
+    if not value or not value.strip():
+        raise HTTPException(status_code=400, detail="Content cannot be empty")
+    if len(value) > MAX_INPUT_CHARS:
+        raise HTTPException(status_code=413, detail="Content exceeds 12000 characters")
+    return value
+
+async def read_upload(file):
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File is too large")
+    try:
+        return validate_content(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="Upload a UTF-8 text file")
+
 app = FastAPI(title="AI Peer Review API")
 
 app.add_middleware(
@@ -37,7 +56,7 @@ async def review_writeup_endpoint(
 
     try:
         if file:
-            file_text = (await file.read()).decode("utf-8")
+            file_text = await read_upload(file)
             filename = file.filename if file.filename else "uploaded_file.txt"
         elif text:
             file_text = text
@@ -46,7 +65,7 @@ async def review_writeup_endpoint(
             raise HTTPException(status_code=400, detail="No text or file provided")
 
         # 1. Analyze text using the new logic
-        result = analyze_writeup(file_text)
+        result = analyze_writeup(validate_content(file_text))
 
         # 2. Save to DB
         with Session(engine) as session:
@@ -62,8 +81,10 @@ async def review_writeup_endpoint(
             session.refresh(review_entry)
         
         return {"status": "success", "feedback": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Review could not be completed; retry or check server configuration")
 
 @app.post("/review/code")
 async def review_code_endpoint(
@@ -76,7 +97,7 @@ async def review_code_endpoint(
 
     try:
         if file:
-            code_text = (await file.read()).decode("utf-8")
+            code_text = await read_upload(file)
             filename = file.filename if file.filename else f"uploaded_code.{language.lower()}"
         elif code:
             code_text = code
@@ -85,7 +106,7 @@ async def review_code_endpoint(
             raise HTTPException(status_code=400, detail="No code or file provided")
         
         # 1. Analyze code - this returns a string, not a dict!
-        feedback_text = analyze_code(code_text, language)
+        feedback_text = analyze_code(validate_content(code_text), language)
 
         # 2. Save to DB - use the string directly for feedback
         with Session(engine) as session:
@@ -101,14 +122,16 @@ async def review_code_endpoint(
             session.refresh(review_entry)
 
         return {"status": "success", "feedback": {"feedback": feedback_text}}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Review could not be completed; retry or check server configuration")
 
 @app.post("/review/plagiarism")
 async def check_plagiarism_endpoint(request: PlagiarismRequest):
     try:
         # 1. Check plagiarism
-        result = check_plagiarism(request.text)
+        result = check_plagiarism(validate_content(request.text))
 
         # 2. Save to DB with plagiarism score
         with Session(engine) as session:
@@ -128,8 +151,10 @@ async def check_plagiarism_endpoint(request: PlagiarismRequest):
             session.refresh(review_entry)
 
         return {"status": "success", "feedback": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Review could not be completed; retry or check server configuration")
 
 @app.post("/review/code_plagiarism")
 async def check_code_plagiarism_endpoint(request: PlagiarismRequest):
@@ -137,7 +162,7 @@ async def check_code_plagiarism_endpoint(request: PlagiarismRequest):
         language = request.language if request.language else "Unknown"
         
         # 1. Check code plagiarism
-        result = check_code_plagiarism(request.text, language)
+        result = check_code_plagiarism(validate_content(request.text), language)
 
         # 2. Save to DB with plagiarism score
         with Session(engine) as session:
@@ -158,8 +183,10 @@ async def check_code_plagiarism_endpoint(request: PlagiarismRequest):
             session.refresh(review_entry)
 
         return {"status": "success", "feedback": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Review could not be completed; retry or check server configuration")
 
 @app.get("/history")
 def get_all_reviews():
